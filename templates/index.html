@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>DeathStar Control System | V.01</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        .neon-glow { text-shadow: 0 0 10px #3b82f6; }
+        .card-glass {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        #logs { font-family: 'Courier New', monospace; }
+    </style>
+</head>
+<body class="bg-gray-950 text-blue-400 min-h-screen p-8 flex flex-col">
+
+    <header class="mb-10 border-b border-blue-900 pb-6">
+        <h1 class="text-4xl font-black tracking-[0.2em] uppercase neon-glow text-blue-500">Thrawn</h1>
+        <p class="text-sm text-blue-700 font-mono italic">Controle de ativos em tempo real</p>
+    </header>
+
+    <div id="dashboard" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 flex-grow">
+        </div>
+
+    <footer class="mt-8">
+        <div class="bg-black border border-blue-900 p-4 rounded h-40 overflow-y-auto">
+            <div class="text-[10px] text-blue-500 uppercase mb-2 font-bold tracking-widest border-b border-blue-900 pb-1">Core Command Logs:</div>
+            <div id="logs" class="text-xs text-blue-300">
+                <div class="py-1">Sistema inicializado... aguardando os agentes.</div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Conexão estável com Socket.IO
+        const socket = io({ transports: ['websocket'], upgrade: false });
+        const dashboard = document.getElementById('dashboard');
+        const logsContainer = document.getElementById('logs');
+
+        socket.on('update', (data) => {
+            // Limpa o grid para atualizar
+            dashboard.innerHTML = '';
+            
+            data.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "card-glass p-4 rounded-xl flex flex-col justify-between transition-all hover:scale-[1.02] hover:border-blue-500";
+                
+                // Lógica de cor (Piscante se for Ataque)
+                const statusColor = item.status.includes('Ataque') ? 'text-red-500 animate-pulse' : 'text-emerald-400';
+                
+                card.innerHTML = `
+                    <div>
+                        <div class="text-[10px] text-blue-600 font-bold uppercase tracking-widest">${item.tipo}</div>
+                        <h2 class="text-white font-bold text-lg">${item.nome}</h2>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-[9px] text-gray-500 uppercase">Integridade</p>
+                        <p class="text-md font-mono font-bold ${statusColor}">${item.status}</p>
+                    </div>
+                `;
+                dashboard.appendChild(card);
+            });
+
+            // Adiciona Log de Evento
+            const logEntry = document.createElement('div');
+            logEntry.className = "border-b border-gray-900 py-1";
+            logEntry.textContent = `[${new Date().toLocaleTimeString()}] Node Sync OK | Status: Connected`;
+            logsContainer.prepend(logEntry);
+        });
+    </script>
+</body>
+</html>
